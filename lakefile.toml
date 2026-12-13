@@ -4,4 +4,4 @@ defaultTargets = ["Implicants"]
 
 [[lean_lib]]
 name = "Implicants"
-roots = ["Prime", "Collision", "Blocks", "Arrival"]
+roots = ["Prime", "Collision", "Blocks", "Arrival", "Endpoints"]
