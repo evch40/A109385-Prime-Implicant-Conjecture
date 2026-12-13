@@ -1,0 +1,7 @@
+name = "prime-implicants"
+version = "0.1.0"
+defaultTargets = ["Implicants"]
+
+[[lean_lib]]
+name = "Implicants"
+roots = ["Prime", "Collision"]
