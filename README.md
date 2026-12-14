@@ -1,31 +1,69 @@
-# A109385 · Maximal true faces of Boolean functions
+# Prime implicants and the symmetry conjecture
 
-This repository contains **partial results** on [Left to Solve A109385](https://lefttosolve.com/p/oeis-a109385). The full conjecture remains open here.
+**Evyavan Choudhary** · Electrical engineering student, Georgia Institute of Technology
 
-## What Lean proves
+**Work in progress.** Lean verifies structural reductions. The general extremal conjecture remains unresolved in this project.
 
-For any Boolean truth table f there is a larger or equal true set g, with at least as many prime implicants, satisfying the following condition at **every** false input x.
+[OEIS A109385](https://oeis.org/A109385) · [OEIS A003039](https://oeis.org/A003039) · [First-arrival bound](Arrival.md) · [Left to Solve](https://lefttosolve.com/p/oeis-a109385)
 
-There is a face H through x whose only false vertex is x. After adding x, H is prime. In two distinct free directions of H, the facets opposite x were already prime before adding x.
+## Question
 
-Theorem `PrimeImplicants.saturate` establishes this simultaneously at all false inputs in every dimension. Theorem `reduce_paired` reduces the conjecture to tables satisfying this condition.
+A prime implicant is a minimal set of input conditions that guarantees a Boolean function outputs 1. For instance, if $f(x,y,z)=x\lor(y\land z)$, the two prime implicants are $x=1$ and $y=z=1$. Geometrically, they are the maximal faces of the Boolean cube on which $f$ is true.
 
-### Argument
+Write $P(f)$ for the number of these faces. A function is symmetric if its output depends only on the number of inputs set to 1. The question is whether, for every $n\geq 1$,
 
-1. Adding x creates exactly the new prime faces through x. An old prime C disappears exactly when the smallest face containing C and x becomes true.
-2. Each disappearing prime has a unique larger parent and is a facet of it. If more primes disappear than appear, two distinct old primes must share a parent.
-3. Among supersets of the original truth table, maximize the prime count and break ties in favor of more true entries. Adding any remaining false input strictly decreases the count. The two-facet conclusion therefore holds at every remaining hole.
+$$
+\max_{f\ \mathrm{symmetric}} P(f)
+=
+\max_{f\ \mathrm{arbitrary}} P(f).
+$$
 
-A separate reduction uses both additions and deletions. Every table maximizing the count with the same tie break satisfies the two inequalities in `Stable`. In particular every false vertex of such a table completes a square with three true vertices.
+Prime implicants are candidate terms in two-level logic minimization. The conjecture concerns how many candidates can arise in the worst case, not how few gates implement a particular circuit.
 
-## Build
+## Structural reductions verified in Lean
 
-Use Lean 4.36.0 and run `lake build`. The project uses Lean core. The files include axiom reports for the main theorems.
+**Saturation.** For every truth table $f$, [`saturate`](Collision.lean) proves the existence of a table $g$ that retains every true input of $f$ and has $P(g)\ge P(f)$. Every false input $x$ of $g$ then has the following property:
 
-- [Prime.lean](Prime.lean) defines faces as ternary words, enumerates them without repetitions, and proves the flip identity and stable reduction.
-- [Collision.lean](Collision.lean) proves the shared-parent, square and saturation results.
-- [check_local.py](check_local.py) checks examples showing the limitations of local optimality. Run with Python 3.10 or later.
+> There is a face $H$ through $x$ whose only false vertex is $x$. Changing that vertex to true makes $H$ prime. In two distinct free directions of $H$, the facets opposite $x$ were already prime before the change.
 
-## Remaining target
+The proof selects a superset maximizing the prime count, breaking ties by the number of true inputs. Filling any remaining false vertex must then destroy more primes than it creates. Each disappearing prime is a facet of a new parent, so two old primes must share a parent. This is the **paired** condition.
 
-`ConjectureAt n` means every truth table on n bits is dominated in prime count by some symmetric table. The missing implication is symmetric domination for every paired table. The reduction does not establish that implication. The standalone encoding also needs a formal bridge to the [registered Finset model](https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a109385.lean) for a site submission. This repository does not contain a complete proof of [R1.H2](https://lefttosolve.com/p/oeis-a109385.R1.H2).
+[`reduce_paired`](Collision.lean) shows that it suffices to dominate paired tables by symmetric ones. A second reduction uses both additions and deletions. Its stable tables satisfy the single-vertex inequalities in [`Stable`](Prime.lean), and every false vertex completes a square with three true vertices.
+
+| Formalization | What it establishes |
+| :--- | :--- |
+| [Prime.lean](Prime.lean) and [Collision.lean](Collision.lean) | Exact gains and losses under a flip, stability, the shared-parent argument and saturation |
+| [Endpoints.lean](Endpoints.lean) | An interval representation of faces and an equivalent extremal question restricted to stable, paired tables |
+| [ZeroCode.lean](ZeroCode.lean) | A formulation in terms of the false inputs: count maximal faces avoiding this set, with an equivalent condition on its points |
+| [Blocks.lean](Blocks.lean) and [Arrival.lean](Arrival.lean) | Projection, disjoint counting, first-arrival bounds and the arithmetic implications used below |
+
+## A separate counting bound
+
+Let $W=\max_{0\le k\le n}2^k\binom nk$, the size of the largest layer of faces classified by how many coordinates they fix. The [first-arrival argument](Arrival.md) gives, for $n\ge4$,
+
+$$
+P(f)\leq \left\lfloor\frac{12W}{25}\right\rfloor .
+$$
+
+The argument exposes coordinates in a random order. It charges prime faces to the first time that changing at most one exposed bit can force the output to 1. That event occurs at most once along each ordering.
+
+**Verification boundary.** Lean verifies the structural and arithmetic lemmas. [A Python check](verify_arrival.py) exhausts the local truth tables on one and four bits, treating the constant-one case separately. The averaging and assembly of the global bound are written mathematics, not a complete Lean theorem.
+
+## Reproduce the checks
+
+[`lean-toolchain`](lean-toolchain) pins **Lean 4.36.0**. With [elan](https://github.com/leanprover/elan) and Python 3.10+ installed, run from the repository root:
+
+```sh
+lake build
+python verify_arrival.py
+python check_local.py
+python check_code.py
+```
+
+The Lean project uses core Lean and local modules. [`check_local.py`](check_local.py) examines local optima in dimensions 4–6. [`check_code.py`](check_code.py) compares two code-based constructions in dimensions 13 and 14 with the symmetric maximum. They are finite tests, not counterexamples.
+
+## Remaining step
+
+The central missing inequality is $P(f)\leq\max_{g\ \mathrm{symmetric}} P(g)$ for the restricted class. The counting bound alone is too weak. A submission would also need to connect the local encoding to the [registered Finset statement](https://github.com/lefttosolve2/open-math-agents/blob/506410e2f8936d61d89a4e7861223de6ecbe46af/statements/oeis-a109385.lean). This repository does not prove [the outstanding reduction step](https://lefttosolve.com/p/oeis-a109385.R1.H2).
+
+Evyavan Choudhary directed this investigation with AI assistance in proof development, formalization and computational checks.
