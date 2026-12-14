@@ -66,4 +66,4 @@ The Lean project uses core Lean and local modules. [`check_local.py`](check_loca
 
 The central missing inequality is $P(f)\leq\max_{g\ \mathrm{symmetric}} P(g)$ for the restricted class. The counting bound alone is too weak. A submission would also need to connect the local encoding to the [registered Finset statement](https://github.com/lefttosolve2/open-math-agents/blob/506410e2f8936d61d89a4e7861223de6ecbe46af/statements/oeis-a109385.lean). This repository does not prove [the outstanding reduction step](https://lefttosolve.com/p/oeis-a109385.R1.H2).
 
-Evyavan Choudhary directed this investigation with AI assistance in proof development, formalization and computational checks.
+ChatGPT was used in the development of this research.
